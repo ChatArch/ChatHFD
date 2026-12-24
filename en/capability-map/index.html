@@ -973,9 +973,14 @@
 <td>Public repository files, not training or inference</td>
 </tr>
 <tr>
-<td>Compatible mirrors</td>
-<td><code>--endpoint</code>, <code>HF_ENDPOINT</code></td>
-<td>HF-Mirror by default; no cross-platform fallback</td>
+<td>Mirrors and platforms</td>
+<td><code>--source</code>, <code>--endpoint</code>, <code>HF_ENDPOINT</code></td>
+<td>HF-Mirror by default plus native ModelScope (public models); direct/no-proxy by default</td>
+</tr>
+<tr>
+<td>Batch and transfer engines</td>
+<td><code>batch</code>, <code>--engine</code>, <code>--connections</code>, <code>--jobs</code></td>
+<td>JSON manifest multi-repo batching with <code>aria2c</code> or <code>chatmesh</code></td>
 </tr>
 <tr>
 <td>Download root</td>
@@ -1007,7 +1012,7 @@
 <h2 id="outside-the-current-boundary">Outside the current boundary</h2>
 <ul>
 <li>Login, token management or forwarding for private/gated Hub repositories.</li>
-<li>Native ModelScope downloads, wget backend or automatic replacement of old <code>hfd</code> aliases.</li>
+<li>ModelScope public dataset file-list API, wget backend or automatic replacement of old <code>hfd</code> aliases.</li>
 <li>Standard Hugging Face cache migration or automatic legacy adoption, remote mounts, job queues or background daemons.</li>
 <li>Upstream cryptographic verification, inference validation or dataset training pipelines.</li>
 </ul>

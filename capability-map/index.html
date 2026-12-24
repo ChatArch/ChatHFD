@@ -973,9 +973,14 @@
 <td>仅公开仓库文件，不启动训练或推理</td>
 </tr>
 <tr>
-<td>兼容镜像</td>
-<td><code>--endpoint</code>、<code>HF_ENDPOINT</code></td>
-<td>默认 HF-Mirror，无自动跨平台回退</td>
+<td>兼容镜像与平台</td>
+<td><code>--source</code>、<code>--endpoint</code>、<code>HF_ENDPOINT</code></td>
+<td>默认 HF-Mirror，原生支持 ModelScope（公开模型）；默认全链路直连不走代理</td>
+</tr>
+<tr>
+<td>批量与多引擎传输</td>
+<td><code>batch</code>、<code>--engine</code>、<code>--connections</code>、<code>--jobs</code></td>
+<td>支持 JSON 清单多仓批量下载、<code>aria2c</code> 与 <code>chatmesh</code> 引擎</td>
 </tr>
 <tr>
 <td>下载根目录</td>
@@ -1007,7 +1012,7 @@
 <h2 id="_3">不在当前能力内</h2>
 <ul>
 <li>Hugging Face 私有或 gated 仓库登录、Token 管理及转发。</li>
-<li>ModelScope 原生下载、wget 后端、旧 <code>hfd</code> 别名自动替换。</li>
+<li>ModelScope 数据集公开列表接口、wget 后端、旧 <code>hfd</code> 别名自动替换。</li>
 <li>Hugging Face标准缓存迁移或旧目录自动接管、跨机器挂载、下载任务队列、后台守护进程。</li>
 <li>上游加密哈希验收、模型推理验证或数据集训练流水线。</li>
 </ul>
