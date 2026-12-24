@@ -617,6 +617,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batch manifest download
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#setup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -983,6 +994,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batch manifest download
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#setup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1032,7 +1054,8 @@
 ├── --version  # Show the version and exit.
 ├── --tree  # Print the registered CLI tree and exit.
 ├── --tree-brief  # Print the registered CLI tree without parameter signatures and exit.
-├── download  # Download a public model or dataset with aria2c.
+├── batch  # Batch-download repositories from a JSON manifest direct (no proxy).
+├── download  # Download a public model or dataset direct (no proxy) with aria2c or chatmesh.
 └── setup  # Check the aria2c download engine and offer installation.
 </code></pre></div>
 <h2 id="complete-command-tree">Complete command tree</h2>
@@ -1041,7 +1064,8 @@
 ├── --version  # Show the version and exit.
 ├── --tree  # Print the registered CLI tree and exit.
 ├── --tree-brief  # Print the registered CLI tree without parameter signatures and exit.
-├── download [REPO-ID] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset with aria2c.
+├── batch &lt;MANIFEST&gt; [--source SOURCE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large]  # Batch-download repositories from a JSON manifest direct (no proxy).
+├── download [REPO-ID] [--source SOURCE] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset direct (no proxy) with aria2c or chatmesh.
 └── setup [--install]  # Check the aria2c download engine and offer installation.
 </code></pre></div>
 <h2 id="root-options">Root options</h2>
@@ -1090,18 +1114,23 @@
 </thead>
 <tbody>
 <tr>
+<td><code>--source [hf-mirror|modelscope|huggingface]</code></td>
+<td><code>hf-mirror</code></td>
+<td>Download platform preset (HF-Mirror default or native ModelScope); transfers run direct/no-proxy</td>
+</tr>
+<tr>
 <td><code>--repo-type [model|dataset]</code></td>
 <td><code>model</code></td>
-<td>Repository type</td>
+<td>Repository type (ModelScope public file-list API supports <code>model</code>)</td>
 </tr>
 <tr>
 <td><code>--revision TEXT</code></td>
-<td><code>main</code></td>
+<td><code>main</code> (<code>master</code> for ModelScope)</td>
 <td>Branch, tag or commit</td>
 </tr>
 <tr>
 <td><code>--endpoint TEXT</code></td>
-<td><code>HF_ENDPOINT</code> or HF-Mirror</td>
+<td>Source default or <code>HF_ENDPOINT</code></td>
 <td>Compatible HTTPS origin; explicit option wins</td>
 </tr>
 <tr>
@@ -1120,14 +1149,19 @@
 <td>Repeatable exclude glob</td>
 </tr>
 <tr>
+<td><code>--engine [aria2c|chatmesh]</code></td>
+<td><code>aria2c</code></td>
+<td>Transfer engine: <code>aria2c</code> (default) or <code>chatmesh</code> cooperative download (passes SHA-256 when available)</td>
+</tr>
+<tr>
 <td><code>--connections INTEGER</code></td>
 <td><code>4</code>, range 1–10</td>
-<td>Connections/splits per file</td>
+<td>Connections/splits per file (or per chatmesh helper)</td>
 </tr>
 <tr>
 <td><code>--jobs INTEGER</code></td>
 <td><code>5</code>, range 1–10</td>
-<td>Concurrent files</td>
+<td>Concurrent files (<code>aria2c</code>)</td>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>
@@ -1156,9 +1190,62 @@
 </tr>
 </tbody>
 </table>
-<p>Automatic prompting requires both input and output to be TTYs and <code>CHATARCH_AUTO_PROMPT</code> not set to <code>0/false/no/off</code>; <code>-i</code> fails without a TTY. Auto mode only requests a missing repository ID; <code>-i</code> also requests unspecified type, revision, endpoint, destination, filters, concurrency and preview/large-selection options, preserving explicit values. A declined confirmation creates no destination. An actual transfer writes files and <code>.chathfd</code> records and invokes aria2. See <a href="../configuration/">Configuration</a> for preflight and completion conditions. Login, token forwarding, wget and native ModelScope are outside the implemented option surface.</p>
+<p>Automatic prompting requires both input and output to be TTYs and <code>CHATARCH_AUTO_PROMPT</code> not set to <code>0/false/no/off</code>; <code>-i</code> fails without a TTY. Auto mode only requests a missing repository ID; <code>-i</code> also requests unspecified type, revision, endpoint, destination, filters, concurrency and preview/large-selection options, preserving explicit values. A declined confirmation creates no destination. Actual transfers strip proxy environment variables to avoid consuming proxy quota, write files and <code>.chathfd</code> records, and invoke <code>aria2c</code> or <code>chatmesh</code>. See <a href="../configuration/">Configuration</a> for preflight and completion conditions. Login, token forwarding, and wget are outside the implemented option surface.</p>
 <div class="highlight"><pre><span></span><code>chathfd<span class="w"> </span>download<span class="w"> </span>Qwen/Qwen3.8-Flash-Next<span class="w"> </span>--include<span class="w"> </span>config.json<span class="w"> </span>--dry-run
+chathfd<span class="w"> </span>download<span class="w"> </span>Comfy-Org/MiniMax-H3<span class="w"> </span>--source<span class="w"> </span>modelscope<span class="w"> </span>--include<span class="w"> </span><span class="s1">'vae/*'</span><span class="w"> </span>--dry-run
 chathfd<span class="w"> </span>download<span class="w"> </span>MathArena/arxivmath-0926<span class="w"> </span>--repo-type<span class="w"> </span>dataset<span class="w"> </span>--dry-run
+</code></pre></div>
+<h2 id="batch">Batch manifest download</h2>
+<div class="highlight"><pre><span></span><code>chathfd batch &lt;MANIFEST&gt; [OPTIONS]
+</code></pre></div>
+<p>Run multiple repository downloads sequentially from a JSON manifest (supporting mixed <code>hf-mirror</code> and <code>modelscope</code> entries, per-entry <code>include</code>/<code>exclude</code>/<code>local_dir</code>/<code>engine</code>), always direct/no-proxy.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MANIFEST</code></td>
+<td>Required</td>
+<td>Path to JSON manifest (array or <code>{"downloads": [...]}</code>)</td>
+</tr>
+<tr>
+<td><code>--source [hf-mirror|modelscope|huggingface]</code></td>
+<td><code>hf-mirror</code></td>
+<td>Default source for entries omitting <code>source</code></td>
+</tr>
+<tr>
+<td><code>--engine [aria2c|chatmesh]</code></td>
+<td><code>aria2c</code></td>
+<td>Default transfer engine for entries omitting <code>engine</code></td>
+</tr>
+<tr>
+<td><code>--connections INTEGER</code></td>
+<td><code>4</code>, range 1–10</td>
+<td>Default connections per file</td>
+</tr>
+<tr>
+<td><code>--jobs INTEGER</code></td>
+<td><code>5</code>, range 1–10</td>
+<td>Default concurrent files per repo</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>Off</td>
+<td>Preview all manifest entries without downloading</td>
+</tr>
+<tr>
+<td><code>--allow-large</code></td>
+<td>Off</td>
+<td>Permit manifest entries above 10 GiB</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>chathfd<span class="w"> </span>batch<span class="w"> </span>manifest.json<span class="w"> </span>--dry-run
 </code></pre></div>
 <p>Directory precedence is <code>--local-dir</code> &gt; process <code>CHATHFD_DOWNLOAD_ROOT</code> &gt; active ChatEnv profile &gt; cwd. A root and a final directory are different: see <a href="../configuration/#download-root">root configuration</a> for manual commands.</p>
 <h2 id="setup">Engine preparation</h2>

@@ -1056,7 +1056,10 @@
 chathfd<span class="w"> </span>download<span class="w"> </span>Qwen/Qwen3.8-Flash-Next<span class="w"> </span>--endpoint<span class="w"> </span>https://huggingface.co<span class="w"> </span>--include<span class="w"> </span>config.json<span class="w"> </span>--dry-run
 </code></pre></div>
 <p>端点必须是 HTTPS origin，不能带用户名、密码、路径、查询参数或片段。当前 CLI 不持久化这些设置，也不会自动在镜像之间重试或回退。Python <code>download_repo()</code> 的 <code>endpoint</code> 是显式参数，不会代为读取 <code>HF_ENDPOINT</code>。</p>
-<p>ModelScope 不是兼容的 <code>HF_ENDPOINT</code> 替换地址。它有独立的仓库 ID、发布状态与 SDK；当前 ChatHFD 没有 ModelScope 后端。也不要用旧的 Token 参数为当前下载器添加认证。</p>
+<p>从 0.2.0 起内置 <code>--source</code> 预设：<code>hf-mirror</code>（默认 <code>https://hf-mirror.com</code>，默认分支 <code>main</code>）、<code>modelscope</code>（<code>https://www.modelscope.cn</code>，默认分支 <code>master</code>，忽略 <code>HF_ENDPOINT</code>）、<code>huggingface</code>（<code>https://huggingface.co</code>）。全部元数据查询与下载子进程默认<strong>清除代理环境变量并直连</strong>（<code>aria2c</code> 附加 <code>--all-proxy=</code>），避免大体积 checkpoint 消耗代理流量。可选 <code>--engine chatmesh</code> 调用内网 <code>chatmesh download</code> 多出口协同下载。</p>
+<div class="highlight"><pre><span></span><code>chathfd<span class="w"> </span>download<span class="w"> </span>Comfy-Org/MiniMax-H3<span class="w"> </span>--source<span class="w"> </span>modelscope<span class="w"> </span>--include<span class="w"> </span><span class="s1">'vae/*'</span><span class="w"> </span>--dry-run
+chathfd<span class="w"> </span>batch<span class="w"> </span>manifest.json<span class="w"> </span>--dry-run
+</code></pre></div>
 <h2 id="download-root">ChatEnv下载根目录</h2>
 <p>从0.1.6起，<code>CHATHFD_DOWNLOAD_ROOT</code>是非敏感的下载根目录，默认<code>.</code>，在每次调用时按当前目录解析。模型和数据集统一放在<code>&lt;根目录&gt;/&lt;组织&gt;/&lt;仓库&gt;</code>，不再额外创建models/datasets层；支持相对路径和<code>~</code>。根目录不自动推断另一台机器的挂载路径。</p>
 <table>
