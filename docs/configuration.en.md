@@ -43,7 +43,12 @@ chathfd download Qwen/Qwen3.8-Flash-Next --endpoint https://huggingface.co --inc
 
 The endpoint must be an HTTPS origin without userinfo, path, query or fragment. The CLI does not persist settings, automatically retry another mirror or silently fall back. Python `download_repo()` takes an explicit `endpoint`; it does not load `HF_ENDPOINT` for you.
 
-ModelScope is not an interchangeable `HF_ENDPOINT`. It has separate repository IDs, availability and an SDK; ChatHFD has no ModelScope backend. Legacy token flags do not add authentication to the current downloader.
+From 0.2.0, built-in `--source` presets support `hf-mirror` (default `https://hf-mirror.com`, default revision `main`), `modelscope` (`https://www.modelscope.cn`, default revision `master`, ignoring `HF_ENDPOINT`), and `huggingface` (`https://huggingface.co`). Metadata fetches and child download processes strip shell proxy variables by default (`aria2c` also receives `--all-proxy=`) so large checkpoints never consume proxy quota. Optional `--engine chatmesh` invokes `chatmesh download` for multi-egress cooperative transfers.
+
+```bash
+chathfd download Comfy-Org/MiniMax-H3 --source modelscope --include 'vae/*' --dry-run
+chathfd batch manifest.json --dry-run
+```
 
 ## ChatEnv download root {#download-root}
 

@@ -43,7 +43,12 @@ chathfd download Qwen/Qwen3.8-Flash-Next --endpoint https://huggingface.co --inc
 
 端点必须是 HTTPS origin，不能带用户名、密码、路径、查询参数或片段。当前 CLI 不持久化这些设置，也不会自动在镜像之间重试或回退。Python `download_repo()` 的 `endpoint` 是显式参数，不会代为读取 `HF_ENDPOINT`。
 
-ModelScope 不是兼容的 `HF_ENDPOINT` 替换地址。它有独立的仓库 ID、发布状态与 SDK；当前 ChatHFD 没有 ModelScope 后端。也不要用旧的 Token 参数为当前下载器添加认证。
+从 0.2.0 起内置 `--source` 预设：`hf-mirror`（默认 `https://hf-mirror.com`，默认分支 `main`）、`modelscope`（`https://www.modelscope.cn`，默认分支 `master`，忽略 `HF_ENDPOINT`）、`huggingface`（`https://huggingface.co`）。全部元数据查询与下载子进程默认**清除代理环境变量并直连**（`aria2c` 附加 `--all-proxy=`），避免大体积 checkpoint 消耗代理流量。可选 `--engine chatmesh` 调用内网 `chatmesh download` 多出口协同下载。
+
+```bash
+chathfd download Comfy-Org/MiniMax-H3 --source modelscope --include 'vae/*' --dry-run
+chathfd batch manifest.json --dry-run
+```
 
 ## ChatEnv下载根目录 {#download-root}
 

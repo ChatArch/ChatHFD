@@ -43,7 +43,7 @@
 在自己的 Python 虚拟环境中安装，不需要修改系统 Python：
 
 ```bash
-python -m pip install ChatHFD==0.1.6
+python -m pip install ChatHFD==0.2.0
 chathfd --version
 chathfd --tree
 chathfd setup

@@ -33,7 +33,8 @@
 | Capability | Interface | Boundary |
 | --- | --- | --- |
 | Models and datasets | `download`, `--repo-type` | Public repository files, not training or inference |
-| Compatible mirrors | `--endpoint`, `HF_ENDPOINT` | HF-Mirror by default; no cross-platform fallback |
+| Mirrors and platforms | `--source`, `--endpoint`, `HF_ENDPOINT` | HF-Mirror by default plus native ModelScope (public models); direct/no-proxy by default |
+| Batch and transfer engines | `batch`, `--engine`, `--connections`, `--jobs` | JSON manifest multi-repo batching with `aria2c` or `chatmesh` |
 | Download root | `CHATHFD_DOWNLOAD_ROOT`, ChatEnv, `--local-dir` | Cwd default + repo ID; explicit local-dir is final; no automatic shared-path configuration |
 | Concurrency and resume | `--connections`, `--jobs` | Local aria2 and matching destination identity |
 | Selection and size preview | `--include`, `--exclude`, `--dry-run` | Metadata preflight, not a hard byte quota |
@@ -43,7 +44,7 @@
 ## Outside the current boundary
 
 - Login, token management or forwarding for private/gated Hub repositories.
-- Native ModelScope downloads, wget backend or automatic replacement of old `hfd` aliases.
+- ModelScope public dataset file-list API, wget backend or automatic replacement of old `hfd` aliases.
 - Standard Hugging Face cache migration or automatic legacy adoption, remote mounts, job queues or background daemons.
 - Upstream cryptographic verification, inference validation or dataset training pipelines.
 
