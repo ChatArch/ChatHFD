@@ -10,7 +10,8 @@ chathfd
 ├── --version  # Show the version and exit.
 ├── --tree  # Print the registered CLI tree and exit.
 ├── --tree-brief  # Print the registered CLI tree without parameter signatures and exit.
-├── download  # Download a public model or dataset with aria2c.
+├── batch  # Batch-download repositories from a JSON manifest direct (no proxy).
+├── download  # Download a public model or dataset direct (no proxy) with aria2c or chatmesh.
 └── setup  # Check the aria2c download engine and offer installation.
 ```
 
@@ -22,7 +23,8 @@ chathfd
 ├── --version  # Show the version and exit.
 ├── --tree  # Print the registered CLI tree and exit.
 ├── --tree-brief  # Print the registered CLI tree without parameter signatures and exit.
-├── download [REPO-ID] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset with aria2c.
+├── batch <MANIFEST> [--source SOURCE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large]  # Batch-download repositories from a JSON manifest direct (no proxy).
+├── download [REPO-ID] [--source SOURCE] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset direct (no proxy) with aria2c or chatmesh.
 └── setup [--install]  # Check the aria2c download engine and offer installation.
 ```
 
@@ -45,25 +47,50 @@ chathfd download [REPO_ID] [OPTIONS] [-i|-I]
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--repo-type [model|dataset]` | `model` | Repository type |
-| `--revision TEXT` | `main` | Branch, tag or commit |
-| `--endpoint TEXT` | `HF_ENDPOINT` or HF-Mirror | Compatible HTTPS origin; explicit option wins |
+| `--source [hf-mirror|modelscope|huggingface]` | `hf-mirror` | Download platform preset (HF-Mirror default or native ModelScope); transfers run direct/no-proxy |
+| `--repo-type [model|dataset]` | `model` | Repository type (ModelScope public file-list API supports `model`) |
+| `--revision TEXT` | `main` (`master` for ModelScope) | Branch, tag or commit |
+| `--endpoint TEXT` | Source default or `HF_ENDPOINT` | Compatible HTTPS origin; explicit option wins |
 | `--local-dir DIRECTORY` | Configured root + repo ID; root defaults to cwd | Explicit value is the exact final directory, no repo suffix; see ChatEnv settings |
 | `--include TEXT` | All files | Repeatable include glob |
 | `--exclude TEXT` | None | Repeatable exclude glob |
-| `--connections INTEGER` | `4`, range 1–10 | Connections/splits per file |
-| `--jobs INTEGER` | `5`, range 1–10 | Concurrent files |
+| `--engine [aria2c|chatmesh]` | `aria2c` | Transfer engine: `aria2c` (default) or `chatmesh` cooperative download (passes SHA-256 when available) |
+| `--connections INTEGER` | `4`, range 1–10 | Connections/splits per file (or per chatmesh helper) |
+| `--jobs INTEGER` | `5`, range 1–10 | Concurrent files (`aria2c`) |
 | `--dry-run` | Off | Query and list files/sizes without creating download files |
 | `--allow-large` | Off | Permit transfer of a selection over 10 GiB |
 | `-i` / `--interactive` | Automatic | Force prompts for unspecified download options, then preview files and confirm before transfer |
 | `-I` / `--no-interactive` | Automatic | Disable prompts; missing required values fail, complete values still download; not a dry run |
 | `--help` | — | Show action help only |
 
-Automatic prompting requires both input and output to be TTYs and `CHATARCH_AUTO_PROMPT` not set to `0/false/no/off`; `-i` fails without a TTY. Auto mode only requests a missing repository ID; `-i` also requests unspecified type, revision, endpoint, destination, filters, concurrency and preview/large-selection options, preserving explicit values. A declined confirmation creates no destination. An actual transfer writes files and `.chathfd` records and invokes aria2. See [Configuration](configuration.md) for preflight and completion conditions. Login, token forwarding, wget and native ModelScope are outside the implemented option surface.
+Automatic prompting requires both input and output to be TTYs and `CHATARCH_AUTO_PROMPT` not set to `0/false/no/off`; `-i` fails without a TTY. Auto mode only requests a missing repository ID; `-i` also requests unspecified type, revision, endpoint, destination, filters, concurrency and preview/large-selection options, preserving explicit values. A declined confirmation creates no destination. Actual transfers strip proxy environment variables to avoid consuming proxy quota, write files and `.chathfd` records, and invoke `aria2c` or `chatmesh`. See [Configuration](configuration.md) for preflight and completion conditions. Login, token forwarding, and wget are outside the implemented option surface.
 
 ```bash
 chathfd download Qwen/Qwen3.8-Flash-Next --include config.json --dry-run
+chathfd download Comfy-Org/MiniMax-H3 --source modelscope --include 'vae/*' --dry-run
 chathfd download MathArena/arxivmath-0926 --repo-type dataset --dry-run
+```
+
+## Batch manifest download {#batch}
+
+```text
+chathfd batch <MANIFEST> [OPTIONS]
+```
+
+Run multiple repository downloads sequentially from a JSON manifest (supporting mixed `hf-mirror` and `modelscope` entries, per-entry `include`/`exclude`/`local_dir`/`engine`), always direct/no-proxy.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `MANIFEST` | Required | Path to JSON manifest (array or `{"downloads": [...]}`) |
+| `--source [hf-mirror|modelscope|huggingface]` | `hf-mirror` | Default source for entries omitting `source` |
+| `--engine [aria2c|chatmesh]` | `aria2c` | Default transfer engine for entries omitting `engine` |
+| `--connections INTEGER` | `4`, range 1–10 | Default connections per file |
+| `--jobs INTEGER` | `5`, range 1–10 | Default concurrent files per repo |
+| `--dry-run` | Off | Preview all manifest entries without downloading |
+| `--allow-large` | Off | Permit manifest entries above 10 GiB |
+
+```bash
+chathfd batch manifest.json --dry-run
 ```
 
 Directory precedence is `--local-dir` > process `CHATHFD_DOWNLOAD_ROOT` > active ChatEnv profile > cwd. A root and a final directory are different: see [root configuration](configuration.md#download-root) for manual commands.

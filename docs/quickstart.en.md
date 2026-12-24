@@ -43,7 +43,7 @@ Start with a small selection to check the engine, endpoint and destination befor
 Use your own Python virtual environment instead of modifying system Python:
 
 ```bash
-python -m pip install ChatHFD==0.1.6
+python -m pip install ChatHFD==0.2.0
 chathfd --version
 chathfd --tree
 chathfd setup

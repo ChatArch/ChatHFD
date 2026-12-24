@@ -7,9 +7,9 @@
 
 # ChatHFD
 
-ChatHFD 是 ChatArch 的 Hugging Face 模型与数据集下载工具。要求 Python 3.10+ 和 `aria2c`；只支持公开仓库，不在命令行传递 Token。
+ChatHFD 是 ChatArch 的开源模型与数据集直连下载工具，原生支持 **HF-Mirror（默认）**、**ModelScope** 与 Hugging Face 兼容端点，配合 `aria2c`（或内网 `chatmesh` 多出口协同引擎）进行多线程、批量与断点续传下载；所有元数据与文件传输默认**直连不走代理**，避免大模型权重消耗代理流量。要求 Python 3.10+ 和 `aria2c`（或 `--engine chatmesh`）；只支持公开仓库，不在命令行传递 Token。
 
-从0.1.5起，`download`按需接入ChatStyle共享输入解析与类型校验，支持`-i/-I`；`-I`禁止提问但不是dry-run。
+从 0.2.0 起新增 `--source`（`hf-mirror` / `modelscope` / `huggingface`）、`--engine`（`aria2c` / `chatmesh`）、默认强制清代理直连，以及 `chathfd batch <MANIFEST>` 多仓库批量下载。
 
 ## 文档导航
 
@@ -25,25 +25,26 @@ ChatHFD 是 ChatArch 的 Hugging Face 模型与数据集下载工具。要求 Py
 ## 下载示例
 
 ```bash
-pip install ChatHFD==0.1.6
+pip install ChatHFD==0.2.0
 chathfd --tree
 chathfd setup  # 检查 aria2c；未安装时提示命令
-# 如确需安装：chathfd setup --install（还需确认）
-# 先预检 Qwen 模型中的小文件，不直接全量下载权重
+# HF-Mirror（默认，直连不走代理）预检并下载小文件
 chathfd download Qwen/Qwen3.8-Flash-Next --include config.json --dry-run
 chathfd download Qwen/Qwen3.8-Flash-Next --include config.json --local-dir ./models/qwen-sample
-# 数学数据集：约 246 KB，包含 README、元数据和一个 Parquet 分片
+# ModelScope 原生直连（默认 revision 为 master，支持 aria2c 或 chatmesh）
+chathfd download Comfy-Org/MiniMax-H3 --source modelscope --include 'vae/*' --dry-run
+chathfd download Comfy-Org/MiniMax-H3 --source modelscope --include 'vae/*' --engine chatmesh --local-dir ./models/minimax-h3
+# 多仓库 JSON 清单批量下载
+chathfd batch manifest.json --dry-run
+# 数学数据集（HF-Mirror）
 chathfd download MathArena/arxivmath-0926 --repo-type dataset --dry-run
-chathfd download MathArena/arxivmath-0926 --repo-type dataset --local-dir ./datasets/arxivmath-0926
 ```
 
-默认端点为 `https://hf-mirror.com`；`HF_ENDPOINT` 环境变量或 `--endpoint` 可覆盖为其它 Hugging Face 兼容 HTTPS 端点（如 `https://huggingface.co`）。使用 `--include` / `--exclude`（可重复）筛选仓库路径，`--revision` 固定版本，`--jobs`（默认 5）控制并发文件数，`--connections`（默认 4）控制每文件连接数。下载通过 aria2 续传，完成后只核对文件大小，不做加密哈希校验。若已有文件大小不匹配且无 aria2 续传状态，命令会报错而不会删除它。
+默认下载源为 `--source hf-mirror`（`https://hf-mirror.com`，默认分支 `main`）；切换 `--source modelscope` 使用 `https://www.modelscope.cn`（默认分支 `master`，忽略 `HF_ENDPOINT`）；`--endpoint` 仍可显式覆盖兼容 HTTPS origin。元数据查询与子进程传输均显式绕过 `http_proxy`/`https_proxy`/`all_proxy`，并向 `aria2c` 传入 `--no-conf=true --no-netrc=true --all-proxy=`。
 
-默认最多选择 10 GiB 文件；如确需更大的全量权重，先看 `--dry-run` 的大小与磁盘空间，再明确使用 `--allow-large`。元数据响应的 commit SHA 会固定到下载 URL，目标目录也记录仓库、commit 和选中文件集合；再次运行同一集合可续传，分支更新、选中文件集合改变或目标目录已有未知文件时应另选目录。10 GiB 是元数据预检，不是服务器返回字节数的硬上限。`--dry-run` 不创建目标文件，即使超过 10 GiB 仍可预览。从0.1.6起默认根目录是当前目录，最终路径为`./<org>/<repo>`（不再加models/datasets层）。可用`CHATHFD_DOWNLOAD_ROOT`进程变量或ChatEnv活动profile配置根目录；`--local-dir`始终指定最终目录并优先覆盖。
+使用 `--include` / `--exclude`（可重复）筛选仓库路径，`--revision` 固定版本，`--jobs`（默认 5）控制并发文件数，`--connections`（默认 4）控制每文件连接数。默认最多选择 10 GiB 文件；超过 10 GiB 需先 `--dry-run` 再显式传入 `--allow-large`。默认根目录为当前目录，可用 `CHATHFD_DOWNLOAD_ROOT` 进程变量或 ChatEnv 活动 profile 配置；`--local-dir` 始终指定精确最终目录并优先覆盖。
 
-ModelScope 是独立仓库平台，不是 HF-Mirror 的 `HF_ENDPOINT` 替代地址；仅当该模型/数据集也在 ModelScope 发布时，另用其 SDK，例如 `modelscope download --model Qwen/Qwen2.5-0.5B-Instruct --local_dir ./model`。不能假定 HF 仓库 ID 在 ModelScope 同步存在，也不能把其 SDK 当作本命令的自动回退。
-
-参考：[HF-Mirror 下载说明](https://hf-mirror.com/) · [ModelScope CLI](https://www.modelscope.cn/docs/sdk/cli) · [Qwen 模型](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [MathArena 数据集](https://huggingface.co/datasets/MathArena/arxivmath-0926)。
+参考：[HF-Mirror](https://hf-mirror.com/) · [ModelScope](https://www.modelscope.cn/) · [Qwen 模型](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [MathArena 数据集](https://huggingface.co/datasets/MathArena/arxivmath-0926)。
 
 ## 当前 CLI 树（`--tree`）
 
@@ -53,7 +54,8 @@ chathfd
 ├── --version  # Show the version and exit.
 ├── --tree  # Print the registered CLI tree and exit.
 ├── --tree-brief  # Print the registered CLI tree without parameter signatures and exit.
-├── download [REPO-ID] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset with aria2c.
+├── batch <MANIFEST> [--source SOURCE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large]  # Batch-download repositories from a JSON manifest direct (no proxy).
+├── download [REPO-ID] [--source SOURCE] [--repo-type REPO-TYPE] [--revision REVISION] [--endpoint ENDPOINT] [--local-dir LOCAL-DIR] [--include INCLUDE] [--exclude EXCLUDE] [--engine ENGINE] [--connections CONNECTIONS] [--jobs JOBS] [--dry-run] [--allow-large] [--interactive]  # Download a public model or dataset direct (no proxy) with aria2c or chatmesh.
 └── setup [--install]  # Check the aria2c download engine and offer installation.
 ```
 

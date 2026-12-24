@@ -68,7 +68,7 @@
 ## 最小可运行流程
 
 ```bash
-pip install ChatHFD==0.1.6
+pip install ChatHFD==0.2.0
 chathfd setup
 chathfd download Qwen/Qwen3.8-Flash-Next --include config.json --dry-run
 ```

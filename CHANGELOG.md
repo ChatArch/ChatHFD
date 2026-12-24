@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 - 0.2.0
+
+- Add native `--source` presets (`hf-mirror` default, `modelscope`, `huggingface`) with automatic default revision handling (`master` for ModelScope, `main` for HF-Mirror / Hugging Face) and ModelScope public model metadata (`revisions` + recursive `repo/files`) & resolve URL support.
+- Enforce direct, no-proxy downloads by default: metadata fetches use `ProxyHandler({})`, proxy environment variables (`http_proxy`/`https_proxy`/`all_proxy` and uppercase variants) are stripped for child download processes, and `aria2c` receives `--all-proxy=`, preventing large checkpoints from consuming proxy quota.
+- Add `--engine` (`aria2c` default, `chatmesh` cooperative multi-egress download with automatic `--sha256` propagation when present in metadata).
+- Add `chathfd batch <MANIFEST>` for multi-repository JSON manifest batch downloads across mixed HF-Mirror and ModelScope sources.
+- Sync real `--tree` / `--tree-brief`, bilingual documentation, and comprehensive CLI/unit tests.
+
 ## 2026-11-09 - 0.1.6
 
 - Add non-sensitive ChatEnv `CHATHFD_DOWNLOAD_ROOT`, using process env before the existing active provider profile and invocation cwd fallback. Real configuration remains manual.
